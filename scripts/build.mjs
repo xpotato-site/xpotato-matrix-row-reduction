@@ -1,0 +1,4 @@
+import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';import {createHash} from 'node:crypto';
+const root=new URL('../',import.meta.url),check=process.argv.includes('--check');
+const routes={'matrix-row-reduction':['app.mjs','index.html','model.mjs','style.css']};
+for(const [route,files] of Object.entries(routes)){const out=new URL('dist/'+route+'/',root);if(!check)await mkdir(out,{recursive:true});const unknown=(await readdir(out)).filter(name=>!files.includes(name));if(unknown.length)throw Error('Unexpected distribution file(s): '+route+'/'+unknown.join(', '));for(const name of files){const source=await readFile(new URL('src/'+route+'/'+name,root)),dest=new URL(name,out);if(check){const built=await readFile(dest);if(!built.equals(source))throw Error('Stale distribution: '+route+'/'+name);}else await writeFile(dest,source);console.log(createHash('sha256').update(source).digest('hex')+'  '+route+'/'+name);}}
